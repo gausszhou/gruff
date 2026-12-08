@@ -1,6 +1,40 @@
+version: "2"
 linters:
   enable:
+    - errcheck
+    - errorlint
+    - exhaustive
     - gocyclo
-linters-settings:
-  gocyclo:
-    min-complexity: 20
+    - nilerr
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+  settings:
+    errcheck:
+      check-blank: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocyclo:
+      min-complexity: 20
+    revive:
+      rules:
+        - name: var-naming
+        - name: error-strings
+        - name: error-naming
+        - name: range-val-address
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

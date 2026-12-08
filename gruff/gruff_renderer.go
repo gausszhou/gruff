@@ -15,7 +15,7 @@ func hasOSC8String(s string) bool {
 }
 
 func endsWithOSC8End(s string) bool {
-	return len(s) >= 7 && s[len(s)-7] == '\x1b' && s[len(s)-6] == ']' && s[len(s)-5] == '8' && s[len(s)-4] == ';' && s[len(s)-3] == ';' && string(s[len(s)-2:]) == "\x1b\\"
+	return len(s) >= 7 && s[len(s)-7] == '\x1b' && s[len(s)-6] == ']' && s[len(s)-5] == '8' && s[len(s)-4] == ';' && s[len(s)-3] == ';' && s[len(s)-2:] == "\x1b\\"
 }
 
 type nodeRenderer struct {
@@ -437,7 +437,7 @@ func wrapCellLines(content string, width int) []string {
 				line.Write(head)
 				lineVisLen += ansiDisplayWidth(head)
 				lineStartStyle = append(lineStartStyle[:0], chunkStyle...)
-			if len(tail) > 0 {
+				if len(tail) > 0 {
 					line.WriteString(osc8End)
 					lines = append(lines, line.String())
 					line.Reset()
@@ -487,11 +487,12 @@ func processCellRune(r rune, escSt *escapeState, word *[]byte, wordVisLen *int, 
 	*tempEsc = utf8.AppendRune(*tempEsc, r)
 	switch *escSt {
 	case escStart:
-		if r == '[' {
+		switch r {
+		case '[':
 			*escSt = escCSI
-		} else if r == ']' {
+		case ']':
 			*escSt = escOSC
-		} else {
+		default:
 			*escSt = escNone
 			*tempEsc = (*tempEsc)[:0]
 		}
@@ -502,9 +503,10 @@ func processCellRune(r rune, escSt *escapeState, word *[]byte, wordVisLen *int, 
 			*tempEsc = (*tempEsc)[:0]
 		}
 	case escOSC:
-		if r == '\x1b' {
+		switch r {
+		case '\x1b':
 			*escSt = escOSCSt
-		} else if r == '\x07' {
+		case '\x07':
 			*escSt = escNone
 			updateActiveStyle(activeStyle, *tempEsc)
 			*tempEsc = (*tempEsc)[:0]
@@ -673,7 +675,6 @@ func (r *nodeRenderer) renderTable(table *extensionAst.Table) {
 		}
 	}
 
-
 	if len(headers) > 0 {
 		r.renderTableRow(headers, colWidths, colAligns)
 		r.renderHRule(colWidths)
@@ -714,74 +715,57 @@ func (r *nodeRenderer) renderTableRow(cells []cellData, widths []int, aligns []e
 
 	for lineIdx := 0; lineIdx < maxLines; lineIdx++ {
 		for i, cell := range cells {
-			if i >= len(widths) {
+			if i >= len(widths) || i >= len(aligns) {
 				break
 			}
-
-			if i > 0 {
-				r.buf.WriteString(string(r.th.Border.start()))
-				r.buf.WriteString("\u2502")
-				r.buf.WriteString(string(r.th.Border.end()))
-			}
-
-			var content string
-			if lineIdx < len(cell.lines) {
-				content = cell.lines[lineIdx]
-			}
-
-			visLen := displayWidth(stripANSI(content))
-			padding := widths[i] - visLen
-			if padding < 0 {
-				padding = 0
-			}
-
-		r.buf.WriteByte(' ')
-
-		writeReset := content != ""
-		writeOSC8 := writeReset && hasOSC8String(content) && !endsWithOSC8End(content)
-
-		switch aligns[i] {
-		case extensionAst.AlignRight:
-			for j := 0; j < padding; j++ {
-				r.buf.WriteByte(' ')
-			}
-			r.buf.WriteString(content)
-			if writeOSC8 {
-				r.buf.WriteString(osc8End)
-			}
-			if writeReset {
-				r.buf.WriteString("\x1b[22m\x1b[23m\x1b[24m\x1b[39m")
-			}
-		case extensionAst.AlignCenter:
-			leftPad := padding / 2
-			rightPad := padding - leftPad
-			for j := 0; j < leftPad; j++ {
-				r.buf.WriteByte(' ')
-			}
-			r.buf.WriteString(content)
-			if writeOSC8 {
-				r.buf.WriteString(osc8End)
-			}
-			if writeReset {
-				r.buf.WriteString("\x1b[22m\x1b[23m\x1b[24m\x1b[39m")
-			}
-			for j := 0; j < rightPad; j++ {
-				r.buf.WriteByte(' ')
-			}
-		default:
-			r.buf.WriteString(content)
-			if writeOSC8 {
-				r.buf.WriteString(osc8End)
-			}
-			if writeReset {
-				r.buf.WriteString("\x1b[22m\x1b[23m\x1b[24m\x1b[39m")
-			}
-			for j := 0; j < padding; j++ {
-				r.buf.WriteByte(' ')
-			}
-		}
-		r.buf.WriteByte(' ')
+			r.writeTableCell(lineIdx, i, cell, widths[i], aligns[i])
 		}
 		r.buf.WriteByte('\n')
 	}
+}
+
+func (r *nodeRenderer) writeTableCell(lineIdx, i int, cell cellData, width int, align extensionAst.Alignment) {
+	if i > 0 {
+		r.buf.WriteString(string(r.th.Border.start()))
+		r.buf.WriteString("\u2502")
+		r.buf.WriteString(string(r.th.Border.end()))
+	}
+
+	var content string
+	if lineIdx < len(cell.lines) {
+		content = cell.lines[lineIdx]
+	}
+
+	visLen := displayWidth(stripANSI(content))
+	padding := width - visLen
+	if padding < 0 {
+		padding = 0
+	}
+
+	leftPad, rightPad := 0, 0
+	switch align {
+	case extensionAst.AlignRight:
+		leftPad = padding
+	case extensionAst.AlignCenter:
+		leftPad = padding / 2
+		rightPad = padding - leftPad
+	default:
+		rightPad = padding
+	}
+
+	r.buf.WriteByte(' ')
+	for j := 0; j < leftPad; j++ {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteString(content)
+	if content != "" && hasOSC8String(content) && !endsWithOSC8End(content) {
+		r.buf.WriteString(osc8End)
+	}
+	if content != "" {
+		r.buf.WriteString("\x1b[22m\x1b[23m\x1b[24m\x1b[39m")
+	}
+	for j := 0; j < rightPad; j++ {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteByte(' ')
 }

@@ -11,8 +11,8 @@ var rootCmd = &cobra.Command{
 
 It reads a Markdown file and prints colorized, word-wrapped output 
 to stdout, with automatic terminal width detection.`,
-	Args:              cobra.MinimumNArgs(1),
-	TraverseChildren:  true,
+	Args:             cobra.MinimumNArgs(1),
+	TraverseChildren: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return renderFile(cmd, args)
 	},

@@ -19,7 +19,9 @@ func benchGruff(b *testing.B, file string) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		gruff.Render(input, gruff.WithDark(), gruff.WithWordWrap(120))
+		if _, err := gruff.Render(input, gruff.WithDark(), gruff.WithWordWrap(120)); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
@@ -43,7 +45,9 @@ func benchGlamourMinimal(b *testing.B, file string) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		r.Render(input)
+		if _, err := r.Render(input); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
@@ -65,7 +69,9 @@ func benchGlamourStandard(b *testing.B, file string) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		r.Render(input)
+		if _, err := r.Render(input); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
