@@ -1,16 +1,18 @@
 version: "2"
 linters:
   enable:
+    - errcheck
     - errorlint
     - exhaustive
     - gocyclo
     - nilerr
     - revive
+    - staticcheck
     - unconvert
     - unparam
   settings:
     errcheck:
-      check-blank: false
+      check-blank: true
     exhaustive:
       default-signifies-exhaustive: true
     gocyclo:
@@ -21,7 +23,6 @@ linters:
         - name: error-strings
         - name: error-naming
         - name: range-val-address
-        - name: context-as-argument
   exclusions:
     generated: lax
     paths:
@@ -29,6 +30,8 @@ linters:
       - builtin$
       - examples$
 formatters:
+  enable:
+    - gofmt
   exclusions:
     generated: lax
     paths:

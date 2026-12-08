@@ -1,4 +1,4 @@
-.PHONY: build test clean build-all build-linux build-darwin build-windows lint fmt vet ci install-tools test-race vulncheck osvscanner nilaway
+.PHONY: build release test clean build-all build-linux build-darwin build-windows lint fmt fmt-check vet ci install-tools test-race vulncheck osvscanner nilaway
 
 BINARY_NAME=gruff
 BIN_DIR=bin
@@ -6,6 +6,8 @@ DIST_DIR=dist
 CMD_DIR=.
 
 build: build-all
+
+release: build-all
 
 build-all: build-linux build-darwin build-windows
 
@@ -41,34 +43,36 @@ clean:
 	rm -rf $(DIST_DIR)
 	rm -f coverage.out
 
-GOPATH_BIN := $(shell go env GOPATH)/bin
+GOLANGCI_LINT_VERSION ?= v2.15.0
+GOVULNCHECK_VERSION   ?= v1.10.0
+OSV_SCANNER_VERSION   ?= v2.5.1
+NILAWAY_VERSION       ?= v0.0.0-20261207123437-be94db5d41cc
 
 lint:
-	@test -x "$(GOPATH_BIN)/golangci-lint" || go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	$(GOPATH_BIN)/golangci-lint run ./...
+	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
 
 fmt:
 	go fmt ./...
+
+fmt-check:
+	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt required:"; echo "$$out"; exit 1; fi
 
 vet:
 	go vet ./...
 
 install-tools:
-	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	go install golang.org/x/vuln/cmd/govulncheck@latest
-	go install github.com/google/osv-scanner/cmd/osv-scanner@latest
-	go install go.uber.org/nilaway/cmd/nilaway@latest
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+	go install github.com/google/osv-scanner/v2/cmd/osv-scanner@$(OSV_SCANNER_VERSION)
+	go install go.uber.org/nilaway/cmd/nilaway@$(NILAWAY_VERSION)
 
 vulncheck:
-	@test -x "$(GOPATH_BIN)/govulncheck" || go install golang.org/x/vuln/cmd/govulncheck@latest
-	$(GOPATH_BIN)/govulncheck ./...
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 osvscanner:
-	@test -x "$(GOPATH_BIN)/osv-scanner" || go install github.com/google/osv-scanner/cmd/osv-scanner@latest
-	$(GOPATH_BIN)/osv-scanner -r .
+	go run github.com/google/osv-scanner/v2/cmd/osv-scanner@$(OSV_SCANNER_VERSION) scan source -r .
 
 nilaway:
-	@test -x "$(GOPATH_BIN)/nilaway" || go install go.uber.org/nilaway/cmd/nilaway@latest
-	$(GOPATH_BIN)/nilaway -include-pkgs "github.com/gausszhou/gruff/..." ./...
+	go run go.uber.org/nilaway/cmd/nilaway@$(NILAWAY_VERSION) -include-pkgs "github.com/gausszhou/gruff" ./...
 
-ci: vet test-race lint vulncheck osvscanner nilaway
+ci: fmt-check vet test-race lint vulncheck osvscanner nilaway

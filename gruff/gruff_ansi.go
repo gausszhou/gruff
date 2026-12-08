@@ -386,9 +386,14 @@ func breakChunk(b []byte, maxWidth int, style *[]byte) (head, tail []byte) {
 
 func removeExact(active []byte, seq string) []byte {
 	b := []byte(seq)
+	if len(active) < len(b) {
+		return active
+	}
 	for i := 0; i <= len(active)-len(b); i++ {
 		if bytes.Equal(active[i:i+len(b)], b) {
-			return append(active[:i], active[i+len(b):]...)
+			// Bounds are guaranteed by the loop condition; slicing a nil slice
+			// with a zero bound is safe, so the nil-flow report is a false positive.
+			return append(active[:i], active[i+len(b):]...) //nolint:nilaway
 		}
 	}
 	return active

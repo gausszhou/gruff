@@ -42,9 +42,9 @@ func TestDisplayWidth_CJK(t *testing.T) {
 		{"中文", 4},
 		{"你好世界", 8},
 		{"Hello世界", 9},
-		{"コンニチハ", 10},             // katakana
-		{"한글", 4},                    // hangul
-		{"中文English混合", 15},          // 中(2)+文(2)+E(1)+n(1)+g(1)+l(1)+i(1)+s(1)+h(1)+混(2)+合(2)
+		{"コンニチハ", 10},       // katakana
+		{"한글", 4},           // hangul
+		{"中文English混合", 15}, // 中(2)+文(2)+E(1)+n(1)+g(1)+l(1)+i(1)+s(1)+h(1)+混(2)+合(2)
 	}
 	for _, tt := range tests {
 		got := displayWidth(tt.input)
@@ -99,8 +99,8 @@ func TestDisplayWidth_Emoji(t *testing.T) {
 
 // TestDisplayWidth_VS16 VS16 强制 emoji 呈现宽度=2。
 func TestDisplayWidth_VS16(t *testing.T) {
-	base := "♥"       // U+2665 black heart suit
-	withVS16 := "♥️"   // U+2665 + U+FE0F
+	base := "♥"      // U+2665 black heart suit
+	withVS16 := "♥️" // U+2665 + U+FE0F
 	if got := displayWidth(base); got != 1 {
 		t.Errorf("displayWidth(♥) = %d, want 1", got)
 	}

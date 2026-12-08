@@ -13,7 +13,7 @@ const (
 	scrollbarWidth = 1
 )
 
-	type ViewportWithScrollbar struct {
+type ViewportWithScrollbar struct {
 	inner viewport.Model
 
 	OriginX int
@@ -259,5 +259,3 @@ func (v *ViewportWithScrollbar) ScrollUp(n int) {
 func (v *ViewportWithScrollbar) Inner() *viewport.Model {
 	return &v.inner
 }
-
-

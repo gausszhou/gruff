@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"charm.land/glamour/v2"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/glamour/v2"
 	"github.com/gausszhou/gruff/benchmark"
 	"github.com/gausszhou/gruff/component"
 )
